@@ -25,6 +25,19 @@ export function parsePingMessageCommand(content: string): PingMessageCommand | n
   return { action: "set", content: value };
 }
 
+export function getExplicitlyPingedUserIds(
+  content: string,
+  mentionedUserIds: Iterable<string>,
+  authorId: string,
+): string[] {
+  const explicitMentions = new Set(
+    [...content.matchAll(/<@!?(\d+)>/g)].map((match) => match[1]),
+  );
+  return [...new Set(mentionedUserIds)].filter(
+    (userId) => userId !== authorId && explicitMentions.has(userId),
+  );
+}
+
 async function getPingMessages(userIds: string[]): Promise<Map<string, string>> {
   const uniqueIds = [...new Set(userIds)];
   if (!uniqueIds.length) return new Map();
@@ -94,17 +107,20 @@ export async function handlePingMessage(message: Message): Promise<boolean> {
     return true;
   }
 
-  const mentionedUserIds = [...message.mentions.users.keys()].filter(
-    (userId) => userId !== message.author.id,
+  const mentionedUserIds = getExplicitlyPingedUserIds(
+    message.content,
+    message.mentions.users.keys(),
+    message.author.id,
   );
   if (!mentionedUserIds.length) return false;
+  if (!("send" in message.channel)) return false;
 
   try {
     const pingMessages = await getPingMessages(mentionedUserIds);
     for (const userId of mentionedUserIds) {
       const content = pingMessages.get(userId);
       if (!content) continue;
-      await message.reply({ content, allowedMentions: { parse: [] } });
+      await message.channel.send({ content, allowedMentions: { parse: [] } });
     }
   } catch (err) {
     console.error("[PINGMSG] Failed to load or send a ping message:", err);
