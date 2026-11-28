@@ -62,6 +62,7 @@ import { patchSayPermissions } from "./registry.js";
 import { handleRobloxCommand, startRobloxTracker } from "../robloxSniper.js";
 import { handleSayWhitelistCommand } from "../commands/say.js";
 import { handleAutoReactMessage } from "../commands/autoReact.js";
+import { handlePingMessage } from "../commands/pingMessage.js";
 import { claimDiscordMessage } from "../persistence.js";
 
 function runCensorSelfTest(): void {
@@ -362,6 +363,8 @@ export function registerLifecycleEvents(
       );
       return;
     }
+
+    if (await handlePingMessage(message)) return;
 
     try {
       if (await handleAutoReactMessage(message)) return;
