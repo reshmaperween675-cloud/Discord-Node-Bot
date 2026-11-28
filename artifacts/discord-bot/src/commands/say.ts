@@ -22,6 +22,12 @@ function sayWhitelistKey(guildId: string): string {
   return `say:whitelist:${guildId}`;
 }
 
+function getErrorCode(err: unknown): string | number | undefined {
+  if (typeof err !== "object" || err === null || !("code" in err)) return undefined;
+  const code = err.code;
+  return typeof code === "string" || typeof code === "number" ? code : undefined;
+}
+
 async function getSayWhitelist(guildId: string): Promise<string[]> {
   const result = await getPool().query<{ value: unknown }>(
     "SELECT value FROM bot_kv WHERE key = $1",
@@ -115,6 +121,17 @@ export async function executeSay(interaction: ChatInputCommandInteraction): Prom
     await interaction.editReply({ content: "✅ Message posted successfully." });
   } catch (err) {
     console.error("[SAY] Failed to post message:", err);
-    await interaction.editReply({ content: "❌ Failed to post the message." });
+    const code = getErrorCode(err);
+    if (code === 50013 || code === "MissingPermissions") {
+      await interaction.editReply({
+        content: "❌ I can't send messages in this channel. Please grant me **View Channel** and **Send Messages** permissions.",
+      });
+    } else if (code === 50001 || code === "MissingAccess") {
+      await interaction.editReply({
+        content: "❌ I can't access this channel. Please grant me **View Channel** and **Send Messages** permissions.",
+      });
+    } else {
+      await interaction.editReply({ content: "❌ Failed to post the message." });
+    }
   }
 }

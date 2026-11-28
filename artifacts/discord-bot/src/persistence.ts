@@ -8,6 +8,7 @@ const useDb = !!DATABASE_URL;
 let pool: pg.Pool | null = null;
 const localMessageClaims = new Map<string, number>();
 let messageClaimCount = 0;
+let messageClaimFallbackLogged = false;
 
 export function getPool(): pg.Pool {
   if (!pool) {
@@ -399,37 +400,50 @@ export function isUsingDatabase(): boolean {
   return useDb;
 }
 
-export async function claimDiscordMessage(messageId: string): Promise<boolean> {
-  if (!useDb) {
-    if (localMessageClaims.has(messageId)) return false;
-    localMessageClaims.set(messageId, Date.now());
-    if (localMessageClaims.size > 20_000) {
-      const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-      for (const [id, claimedAt] of localMessageClaims) {
-        if (claimedAt < cutoff || localMessageClaims.size > 15_000) {
-          localMessageClaims.delete(id);
-        }
+function claimMessageLocally(messageId: string): boolean {
+  if (localMessageClaims.has(messageId)) return false;
+  localMessageClaims.set(messageId, Date.now());
+  if (localMessageClaims.size > 20_000) {
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    for (const [id, claimedAt] of localMessageClaims) {
+      if (claimedAt < cutoff || localMessageClaims.size > 15_000) {
+        localMessageClaims.delete(id);
       }
     }
-    return true;
-  }
-
-  const result = await getPool().query<{ message_id: string }>(
-    `INSERT INTO discord_message_claims (message_id)
-     VALUES ($1)
-     ON CONFLICT (message_id) DO NOTHING
-     RETURNING message_id`,
-    [messageId],
-  );
-  if (!result.rows.length) return false;
-
-  messageClaimCount++;
-  if (messageClaimCount % 1_000 === 0) {
-    void getPool()
-      .query("DELETE FROM discord_message_claims WHERE created_at < NOW() - INTERVAL '1 day'")
-      .catch((err) => console.error("[PERSISTENCE] Failed to prune Discord message claims:", err));
   }
   return true;
+}
+
+export async function claimDiscordMessage(messageId: string): Promise<boolean> {
+  if (!useDb) return claimMessageLocally(messageId);
+
+  try {
+    const result = await getPool().query<{ message_id: string }>(
+      `INSERT INTO discord_message_claims (message_id)
+       VALUES ($1)
+       ON CONFLICT (message_id) DO NOTHING
+       RETURNING message_id`,
+      [messageId],
+    );
+    if (!result.rows.length) return false;
+
+    messageClaimCount++;
+    if (messageClaimCount % 1_000 === 0) {
+      void getPool()
+        .query("DELETE FROM discord_message_claims WHERE created_at < NOW() - INTERVAL '1 day'")
+        .catch((err) => console.error("[PERSISTENCE] Failed to prune Discord message claims:", err));
+    }
+    return true;
+  } catch (err) {
+    if (!messageClaimFallbackLogged) {
+      console.error(
+        "[PERSISTENCE] Discord message deduplication unavailable; using per-process deduplication until PostgreSQL recovers:",
+        err,
+      );
+      messageClaimFallbackLogged = true;
+    }
+    return claimMessageLocally(messageId);
+  }
 }
 
 export async function pingDb(): Promise<{ ok: boolean; latencyMs?: number; error?: string }> {
