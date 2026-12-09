@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "http";
 import { getPool } from "../persistence.js";
+import { logVerifiedMember } from "./devLogs.js";
 
 const CLIENT_ID     = process.env.DISCORD_CLIENT_ID     ?? "";
 const CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET ?? "";
@@ -458,7 +459,12 @@ export async function handleOAuthConfirm(
       sendHtml(res, 400, "Verification Failed", "Couldn't reach your Discord profile. Try again, or contact <strong>EoN</strong>.");
       return;
     }
-    const user = (await userRes.json()) as { id: string; username: string };
+    const user = (await userRes.json()) as {
+      id: string;
+      username: string;
+      global_name?: string | null;
+    };
+    let displayName = user.global_name || user.username;
 
     // 3. Store token backup (per user + guild)
     const expiry = new Date(Date.now() + tokens.expires_in * 1000);
@@ -543,8 +549,17 @@ export async function handleOAuthConfirm(
 
     let currentRoles: string[] = [];
     if (memberRes && memberRes.ok) {
-      const memberData = (await memberRes.json()) as { roles?: string[] };
+      const memberData = (await memberRes.json()) as {
+        roles?: string[];
+        nick?: string | null;
+        user?: { username?: string; global_name?: string | null };
+      };
       currentRoles = Array.isArray(memberData.roles) ? memberData.roles : [];
+      displayName =
+        memberData.nick?.trim() ||
+        memberData.user?.global_name ||
+        memberData.user?.username ||
+        displayName;
     }
 
     const finalRoles = buildVerifiedRoleIds(
@@ -585,6 +600,7 @@ export async function handleOAuthConfirm(
           { method: "DELETE", headers: { Authorization: `Bot ${botToken}` } },
         ).catch(() => {});
       }
+      await logVerifiedMember({ id: user.id, username: user.username }, displayName, guildId);
     }
 
     console.log(`[OAUTH] Verified ${user.username} (${user.id}) for guild ${guildId}`);

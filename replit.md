@@ -46,9 +46,12 @@ pnpm --filter @workspace/discord-bot run typecheck
 | `RAILWAY_SERVICE_ID` | Env var | Railway service identifier |
 | `RAILWAY_ENVIRONMENT_ID` | Env var | Railway environment identifier |
 | `SESSION_SECRET` | Replit Secret | Express session secret |
+| `DASHBOARD_OAUTH_REDIRECT_URI` | Railway env var | `https://<public-host>/api/dashboard/auth/oauth/callback`; register this exact URI in the Discord application's OAuth2 redirect settings |
 
 ## Adding New Bot Secrets / Env Vars to Railway
 Drop the key and value in chat — I'll add it to Railway via API.
+
+The private verification-details page requires Discord OAuth using the existing `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`. The OAuth callback only accepts configured Lowo owners.
 
 ## User Preferences
 - Don't check Railway deployments automatically — only when explicitly asked

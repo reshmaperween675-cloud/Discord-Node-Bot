@@ -8,6 +8,14 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const returnToParam = new URLSearchParams(window.location.search).get("returnTo");
+  const returnTo = returnToParam?.startsWith("/dashboard/") && !returnToParam.startsWith("//")
+    ? returnToParam
+    : "/dashboard";
+
+  function startDiscordOAuth() {
+    window.location.href = `/api/dashboard/auth/oauth/start?returnTo=${encodeURIComponent(returnTo)}`;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -21,7 +29,7 @@ export default function Login() {
         body: JSON.stringify({ discordId: discordId.trim(), password }),
       });
       if (res.ok) {
-        window.location.href = "/dashboard";
+        window.location.href = returnTo;
       } else {
         const data = await res.json().catch(() => ({}));
         setError((data as { error?: string }).error ?? "Invalid credentials.");
@@ -106,6 +114,15 @@ export default function Login() {
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               ) : null}
               {loading ? "Authenticating…" : "Access Control Center"}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full h-12 font-medium text-base"
+              onClick={startDiscordOAuth}
+            >
+              Continue with Discord
             </Button>
 
             <p className="text-xs text-muted-foreground text-center">

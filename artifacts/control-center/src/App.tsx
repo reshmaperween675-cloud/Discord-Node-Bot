@@ -19,6 +19,7 @@ import FilesPage from '@/pages/files';
 import DatabasePage from '@/pages/database';
 import AuditLogsPage from '@/pages/audit-logs';
 import SearchPage from '@/pages/search';
+import VerificationDetailsPage from '@/pages/verification-details';
 
 const queryClient = new QueryClient();
 
@@ -36,6 +37,7 @@ function ProtectedApp() {
           <Route path="/database" component={DatabasePage} />
           <Route path="/audit-logs" component={AuditLogsPage} />
           <Route path="/search" component={SearchPage} />
+          <Route path="/verification" component={VerificationDetailsPage} />
           <Route component={NotFound} />
         </Switch>
         <CommandPalette />

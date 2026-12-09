@@ -63,6 +63,7 @@ import { handleRobloxCommand, startRobloxTracker } from "../robloxSniper.js";
 import { handleSayWhitelistCommand } from "../commands/say.js";
 import { handleAutoReactMessage } from "../commands/autoReact.js";
 import { handlePingMessage } from "../commands/pingMessage.js";
+import { handleVerificationDevLogCommand } from "../verification/devLogs.js";
 import { claimDiscordMessage } from "../persistence.js";
 
 function runCensorSelfTest(): void {
@@ -348,6 +349,8 @@ export function registerLifecycleEvents(
       });
       return;
     }
+
+    if (await handleVerificationDevLogCommand(message, client)) return;
 
     // ── Owner DM control system — handled entirely separately from guild logic ──
     if (!message.guild) {

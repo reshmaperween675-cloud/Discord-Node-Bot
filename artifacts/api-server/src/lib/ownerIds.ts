@@ -24,3 +24,8 @@ export function getOwnerIds(): Set<string> {
 export function isOwner(userId: string): boolean {
   return getOwnerIds().has(userId);
 }
+
+export function isConfiguredOwner(userId: string): boolean {
+  const configuredOwnerId = process.env.LOWO_OWNER_ID?.trim();
+  return Boolean(configuredOwnerId) && userId === configuredOwnerId;
+}

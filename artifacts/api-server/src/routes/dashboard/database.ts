@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
-import { requireAuth } from "../../middlewares/requireAuth.js";
+import { requireAuth, requireOwnerDiscordOAuth } from "../../middlewares/requireAuth.js";
 
 const router: IRouter = Router();
 router.use(requireAuth);
@@ -54,36 +54,50 @@ router.get("/db/tables", async (req, res): Promise<void> => {
   }
 });
 
-router.get("/db/tables/:tableName/rows", async (req, res): Promise<void> => {
-  const rawName = Array.isArray(req.params.tableName) ? req.params.tableName[0] : req.params.tableName;
-  const tableName = decodeURIComponent(rawName);
+router.get(
+  "/db/tables/:tableName/rows",
+  (req, res, next): void => {
+    const tableName = Array.isArray(req.params.tableName)
+      ? req.params.tableName[0]
+      : req.params.tableName;
+    if (tableName === "auth_backups") {
+      requireOwnerDiscordOAuth(req, res, next);
+      return;
+    }
+    next();
+  },
+  async (req, res): Promise<void> => {
+    const tableName = Array.isArray(req.params.tableName)
+      ? req.params.tableName[0]
+      : req.params.tableName;
 
-  if (!ALLOWED_TABLES.includes(tableName)) {
-    res.status(403).json({ error: "Access denied to this table" });
-    return;
-  }
+    if (!ALLOWED_TABLES.includes(tableName)) {
+      res.status(403).json({ error: "Access denied to this table" });
+      return;
+    }
 
-  const limit = Math.min(200, parseInt((req.query.limit as string) ?? "50", 10) || 50);
-  const offset = parseInt((req.query.offset as string) ?? "0", 10) || 0;
+    const limit = Math.min(200, parseInt((req.query.limit as string) ?? "50", 10) || 50);
+    const offset = parseInt((req.query.offset as string) ?? "0", 10) || 0;
 
-  try {
-    const { rows: countRows } = await pool.query<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM "${tableName}"`,
-    );
-    const total = parseInt(countRows[0]?.count ?? "0", 10);
+    try {
+      const { rows: countRows } = await pool.query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM "${tableName}"`,
+      );
+      const total = parseInt(countRows[0]?.count ?? "0", 10);
 
-    const { rows, fields } = await pool.query(
-      `SELECT * FROM "${tableName}" ORDER BY 1 LIMIT $1 OFFSET $2`,
-      [limit, offset],
-    );
+      const { rows, fields } = await pool.query(
+        `SELECT * FROM "${tableName}" ORDER BY 1 LIMIT $1 OFFSET $2`,
+        [limit, offset],
+      );
 
-    const columns = fields.map((f) => f.name);
+      const columns = fields.map((f) => f.name);
 
-    res.json({ rows, total, columns });
-  } catch (err) {
-    req.log.error({ err }, "Failed to get table rows");
-    res.status(500).json({ error: "Failed to get table rows" });
-  }
-});
+      res.json({ rows, total, columns });
+    } catch (err) {
+      req.log.error({ err }, "Failed to get table rows");
+      res.status(500).json({ error: "Failed to get table rows" });
+    }
+  },
+);
 
 export default router;

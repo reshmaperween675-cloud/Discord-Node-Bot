@@ -33,5 +33,8 @@ declare module "express-session" {
     globalName: string | null;
     avatar: string | null;
     accessLevel: string;
+    authMethod?: "password" | "discord_oauth";
+    dashboardOAuthState?: string;
+    dashboardOAuthReturnTo?: string;
   }
 }

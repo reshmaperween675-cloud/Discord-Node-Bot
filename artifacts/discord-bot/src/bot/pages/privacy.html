@@ -20,6 +20,7 @@ a:hover{text-decoration:underline}
 <li><strong>Server configuration</strong> — antinuke settings, NSFW toggle, role/channel snapshots you create with <code>?copy</code>.</li>
 <li><strong>Activity counters</strong> — message counts and last-active timestamps per user, used for leaderboards.</li>
 <li><strong>OAuth2 tokens</strong> — stored encrypted in our database when you authenticate via Discord OAuth; used only to act on your behalf.</li>
+<li><strong>Verification records</strong> — your Discord ID, verification IP address, and browser user-agent are stored with OAuth backup records. If the Bot owner configures verification logs, your display name, username, and Discord ID are posted to the selected development-server channel; those embeds do not include your IP address or location. The owner-only Control Center can show the stored IP and an approximate country/region.</li>
 </ul>
 <h2>2. What We Do Not Collect</h2>
 <ul>
@@ -29,7 +30,7 @@ a:hover{text-decoration:underline}
 <li>Passwords or payment information of any kind.</li>
 </ul>
 <h2>3. How We Use Data</h2>
-<p>Collected data is used exclusively to operate the Bot's features within your server. We do not sell, rent, or share your data with third parties.</p>
+<p>Collected data is used to operate the Bot's features and verification recovery. The optional verification log is sent through Discord to a channel selected by the Bot owner. We do not sell or rent your data.</p>
 <h2>4. Data Retention</h2>
 <p>Configuration data is retained until you remove the Bot from your server or request deletion. Activity counters are retained unless you request removal.</p>
 <h2>5. Data Deletion</h2>

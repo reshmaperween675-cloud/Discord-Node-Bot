@@ -27,8 +27,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [location, setLocation] = useLocation();
 
   useEffect(() => {
-    if (!isLoading && isError && location !== "/login") {
-      setLocation("/login");
+    if (!isLoading && isError && !location.startsWith("/login")) {
+      const returnTo = `${window.location.pathname}${window.location.search}`;
+      setLocation(`/login?returnTo=${encodeURIComponent(returnTo)}`);
     }
   }, [isLoading, isError, location, setLocation]);
 

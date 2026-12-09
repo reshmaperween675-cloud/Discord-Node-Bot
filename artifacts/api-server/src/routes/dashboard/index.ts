@@ -10,6 +10,7 @@ import databaseRouter from "./database.js";
 import auditRouter from "./audit.js";
 import searchRouter from "./search.js";
 import assistantRouter from "./assistant.js";
+import verificationRouter from "./verification.js";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use("/dashboard", databaseRouter);
 router.use("/dashboard", auditRouter);
 router.use("/dashboard", searchRouter);
 router.use("/dashboard", assistantRouter);
+router.use("/dashboard", verificationRouter);
 
 export default router;
