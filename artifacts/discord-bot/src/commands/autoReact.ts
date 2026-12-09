@@ -65,6 +65,13 @@ export function upsertAutoReactTarget(
   return targets.map((entry, entryIndex) => entryIndex === index ? target : entry);
 }
 
+export function removeAutoReactTarget(
+  targets: AutoReactTarget[],
+  userId: string,
+): AutoReactTarget[] {
+  return targets.filter((target) => target.userId !== userId);
+}
+
 async function loadConfig(guildId: string): Promise<AutoReactTarget[]> {
   const cached = configCache.get(guildId);
   if (cached && cached.expiresAt > Date.now()) return cached.config;
@@ -87,11 +94,6 @@ async function saveConfig(guildId: string, config: AutoReactTarget[]): Promise<v
   configCache.set(guildId, { config, expiresAt: Date.now() + CACHE_TTL_MS });
 }
 
-async function disableConfig(guildId: string): Promise<void> {
-  await getPool().query("DELETE FROM bot_kv WHERE key = $1", [configKey(guildId)]);
-  configCache.set(guildId, { config: [], expiresAt: Date.now() + CACHE_TTL_MS });
-}
-
 export async function handleAutoReactMessage(message: Message): Promise<boolean> {
   const guild = message.guild;
   if (!guild) return false;
@@ -104,13 +106,21 @@ export async function handleAutoReactMessage(message: Message): Promise<boolean>
     }
 
     const args = (commandMatch[1] ?? "").trim().split(/\s+/).filter(Boolean);
-    if (args.length === 1 && args[0]?.toLowerCase() === "disable") {
+    if (args[0]?.toLowerCase() === "disable") {
+      const target = message.mentions.users.first();
+      if (args.length !== 2 || message.mentions.users.size !== 1 || !target || target.bot) {
+        await message.reply("Usage: `?autoreact disable @user`");
+        return true;
+      }
+
       try {
-        await disableConfig(guild.id);
-        await message.reply("✅ Auto-react disabled for this server.");
+        const currentTargets = await loadConfig(guild.id);
+        const updatedTargets = removeAutoReactTarget(currentTargets, target.id);
+        await saveConfig(guild.id, updatedTargets);
+        await message.reply(`✅ Auto-react disabled for ${target} in this server.`);
       } catch (error) {
-        console.error("[AUTOREACT] Failed to disable auto-react:", error);
-        await message.reply("❌ Could not disable auto-react. Please try again.");
+        console.error("[AUTOREACT] Failed to disable target:", error);
+        await message.reply("❌ Could not disable auto-react for that user. Please try again.");
       }
       return true;
     }
@@ -124,7 +134,7 @@ export async function handleAutoReactMessage(message: Message): Promise<boolean>
       target.bot ||
       !emojiInput
     ) {
-      await message.reply("Usage: `?autoreact @user <emoji>` or `?autoreact disable`");
+      await message.reply("Usage: `?autoreact @user <emoji>` or `?autoreact disable @user`");
       return true;
     }
 

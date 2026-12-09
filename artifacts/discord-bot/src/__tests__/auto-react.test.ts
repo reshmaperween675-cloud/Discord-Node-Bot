@@ -5,6 +5,7 @@ import {
   canManageAutoReact,
   isUnicodeEmoji,
   normalizeAutoReactConfig,
+  removeAutoReactTarget,
   upsertAutoReactTarget,
 } from "../commands/autoReact.js";
 
@@ -34,6 +35,16 @@ test("auto-react supports multiple targets and updates only the selected target"
     { ...first, emoji: "🎉" },
     second,
   ]);
+});
+
+test("disabling auto-react removes only the selected target", () => {
+  const targets = [
+    { userId: "user-1", emoji: "👍" },
+    { userId: "user-2", emoji: "🔥" },
+  ];
+
+  assert.deepEqual(removeAutoReactTarget(targets, "user-1"), [targets[1]]);
+  assert.deepEqual(removeAutoReactTarget(targets, "unknown-user"), targets);
 });
 
 test("auto-react loads legacy single-target settings", () => {
